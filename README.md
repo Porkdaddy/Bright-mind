@@ -1,4 +1,5 @@
 # BrightMind — Memory & Cognitive Companion
+**By Tony Vision Labs**
 
 ![Platform](https://img.shields.io/badge/Platform-iOS%20%7C%20Android%20%7C%20Web%20PWA-065f46)
 ![Compliance](https://img.shields.io/badge/Google%20Compliance-Play%20Data%20Safety%20%26%20Lighthouse%20Ready-0f766e)
@@ -118,4 +119,4 @@ npm run build
 
 ## License
 
-Apache-2.0
+Apache-2.0 · Created by **Tony Vision Labs**

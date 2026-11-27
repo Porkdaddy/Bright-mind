@@ -63,7 +63,7 @@ export const ComplianceFooterAndModal: React.FC<ComplianceFooterAndModalProps> =
           <div className="space-y-1">
             <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
-              <span>BrightMind — Supportive Cognitive Wellness &amp; Memory Companion</span>
+              <span>BrightMind · By Tony Vision Labs</span>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 max-w-2xl leading-relaxed">
               Wellness Notice: BrightMind is a supportive memory exercise and reflection app for all ages. It is not a medical device and does not diagnose, treat, cure, or prevent dementia, Alzheimer&apos;s, or any medical condition. Zero third-party ads or data sales.
@@ -129,7 +129,7 @@ export const ComplianceFooterAndModal: React.FC<ComplianceFooterAndModalProps> =
                     Privacy, Safety &amp; Account Data Controls
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Transparent data practices aligned with Google Play User Data, Health &amp; Families standards
+                    Published by Tony Vision Labs · Aligned with Google Play User Data, Health &amp; Families standards
                   </p>
                 </div>
               </div>
