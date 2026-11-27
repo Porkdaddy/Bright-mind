@@ -1,7 +1,6 @@
 {
   "projectId": "gopher-ai-guardian",
   "appId": "1:1046471436140:web:11cc5723133a1bf4fd3549",
-  "apiKey": "AIzaSyBVmangPJ78W18YQUaJyfTnc1Et-qmL-gI",
   "authDomain": "gopher-ai-guardian.firebaseapp.com",
   "firestoreDatabaseId": "ai-studio-6a801fff-01ff-4009-b9e4-57d855b90be4",
   "storageBucket": "gopher-ai-guardian.firebasestorage.app",

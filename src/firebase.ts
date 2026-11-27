@@ -1,10 +1,22 @@
-import { initializeApp } from 'firebase/app';
+import { initializeApp, type FirebaseOptions } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
-import firebaseConfig from '../firebase-applet-config.json';
+import appletConfig from '../firebase-applet-config.json';
+
+// The web API key is injected at build time so it never lives in the repository.
+// Set VITE_FIREBASE_API_KEY locally in .env and in the hosting provider's env vars.
+const apiKey = import.meta.env.VITE_FIREBASE_API_KEY;
+
+if (!apiKey) {
+  throw new Error(
+    'Missing VITE_FIREBASE_API_KEY. Copy .env.example to .env and set your Firebase web API key.'
+  );
+}
+
+const firebaseConfig: FirebaseOptions = { ...appletConfig, apiKey };
 
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export const db = getFirestore(app, appletConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 

@@ -112,8 +112,9 @@ npm run build
 ```
 
 ### Firebase Configuration
-1. Provide your Firebase project credentials in `firebase-applet-config.json`.
-2. Review, test, and deploy `firestore.rules` in your Firebase console before publishing broadly.
+1. Keep the public Firebase project identifiers in `firebase-applet-config.json`.
+2. Set your Firebase **web API key** as the `VITE_FIREBASE_API_KEY` environment variable (copy `.env.example` to `.env` for local development, and add it to your host's environment variables). Never commit the key; the app fails fast at startup when it is missing.
+3. Review, test, and deploy `firestore.rules` in your Firebase console before publishing broadly.
 
 ---
 
