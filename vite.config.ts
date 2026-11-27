@@ -11,15 +11,18 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
+        includeAssets: ['robots.txt', 'icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
         manifest: {
           id: '/',
+          lang: 'en',
           name: 'BrightMind — Memory & Cognitive Companion',
           short_name: 'BrightMind',
-          description: 'Supportive short-term and long-term memory aid game with adaptive difficulty, storybook themes, and caregiver progress sharing.',
+          description: 'Strengthen short- and long-term memory with BrightMind adaptive puzzles, personal recovery journal, storybook themes, and private caregiver progress sharing.',
           theme_color: '#FDFBF7',
           background_color: '#FDFBF7',
           display: 'standalone',
+          orientation: 'any',
+          categories: ['health', 'education', 'games'],
           start_url: '/',
           scope: '/',
           icons: [

@@ -2,13 +2,28 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>BrightMind — Memory &amp; Cognitive Companion</title>
-    <meta name="description" content="A supportive, adaptive short-term and long-term memory aid game with personalized storybook themes, positive reinforcement, difficulty scaling, and secure caregiver progress tracking." />
+    <meta
+      name="description"
+      content="Strengthen short- and long-term memory with BrightMind's adaptive puzzles, personal recovery journal, storybook themes, and private caregiver progress sharing."
+    />
+    <meta name="robots" content="index, follow" />
+    <meta property="og:site_name" content="BrightMind" />
     <meta property="og:title" content="BrightMind — Memory &amp; Cognitive Companion" />
-    <meta property="og:description" content="A supportive, adaptive short-term and long-term memory aid game with personalized storybook themes, positive reinforcement, difficulty scaling, and secure caregiver progress tracking." />
+    <meta
+      property="og:description"
+      content="Strengthen short- and long-term memory with BrightMind's adaptive puzzles, personal recovery journal, storybook themes, and private caregiver progress sharing."
+    />
     <meta property="og:type" content="website" />
+    <meta property="og:image" content="/pwa-512x512.png" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="BrightMind — Memory &amp; Cognitive Companion" />
+    <meta
+      name="twitter:description"
+      content="Strengthen short- and long-term memory with BrightMind's adaptive puzzles, personal recovery journal, storybook themes, and private caregiver progress sharing."
+    />
+    <meta name="twitter:image" content="/pwa-512x512.png" />
     <meta name="theme-color" content="#FDFBF7" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -18,11 +33,35 @@
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..700;1,9..144,500&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..700;1,9..144,500&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "BrightMind — Memory & Cognitive Companion",
+        "applicationCategory": "HealthApplication",
+        "operatingSystem": "All",
+        "browserRequirements": "Requires JavaScript. Works offline as an installable iOS and Android PWA.",
+        "description": "Strengthen short- and long-term memory with BrightMind's adaptive puzzles, personal recovery journal, storybook themes, and private caregiver progress sharing.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      }
+    </script>
   </head>
   <body>
+    <noscript>
+      <div style="padding: 24px; font-family: system-ui, sans-serif; max-width: 600px; margin: 40px auto; text-align: center;">
+        <h1>BrightMind — Memory &amp; Cognitive Companion</h1>
+        <p>Please enable JavaScript in your browser to play BrightMind's memory puzzles and use the Memory &amp; Recovery Journal.</p>
+      </div>
+    </noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-

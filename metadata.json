@@ -1,6 +1,6 @@
 {
   "name": "BrightMind — Memory & Cognitive Companion",
-  "description": "A supportive, adaptive short-term and long-term memory aid game with personalized storybook themes, positive reinforcement, difficulty scaling, and secure caregiver progress tracking.",
+  "description": "Strengthen short- and long-term memory with BrightMind's adaptive puzzles, personal recovery journal, storybook themes, and private caregiver progress sharing.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

@@ -5,6 +5,7 @@
 
 import React, { useEffect, useState } from 'react';
 import {
+  deleteUser,
   onAuthStateChanged,
   User,
 } from 'firebase/auth';
@@ -13,6 +14,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
   limit,
   onSnapshot,
   orderBy,
@@ -71,7 +73,8 @@ import {
   CareShareData,
   SessionRecord,
 } from './components/CaregiverAndProgressPortal';
-import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
+import { ComplianceFooterAndModal } from './components/ComplianceFooterAndModal';
+import { MobileDownloadCard, OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
 import { getRandomAffirmation, playGentleChime, speakAffirmation } from './utils/feedbackEngine';
 
 type NavTab = 'play' | 'journal' | 'themes' | 'progress' | 'caregiver';
@@ -692,10 +695,144 @@ export default function App() {
     }
   };
 
+  const handleExportAllData = () => {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      app: 'BrightMind — Memory & Cognitive Companion',
+      profile: {
+        displayName,
+        preferredTheme,
+        difficultyLevel,
+        streakDays,
+        totalSessions,
+        shortTermScore,
+        longTermScore,
+        shareCode,
+      },
+      sessions,
+      careNotes,
+      journalEntries,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `brightmind-my-data-${getTodayDateKey()}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleDeleteAllUserData = async (): Promise<{ ok: boolean; message: string }> => {
+    let authDeleted = false;
+    let requiresRecentLogin = false;
+
+    if (currentUser && currentUser.emailVerified) {
+      const uid = currentUser.uid;
+      try {
+        const [sessSnap, journalSnap, recvNotesSnap, sentNotesSnap, shareSnap] = await Promise.all([
+          getDocs(query(collection(db, 'sessions'), where('ownerId', '==', uid))),
+          getDocs(query(collection(db, 'journalEntries'), where('ownerId', '==', uid))),
+          getDocs(query(collection(db, 'careNotes'), where('recipientUid', '==', uid))),
+          getDocs(query(collection(db, 'careNotes'), where('ownerId', '==', uid))),
+          getDocs(query(collection(db, 'careShares'), where('ownerId', '==', uid))),
+        ]);
+
+        const deletions: Promise<void>[] = [];
+        const deletedNoteIds = new Set<string>();
+
+        sessSnap.forEach((d) => deletions.push(deleteDoc(d.ref)));
+        journalSnap.forEach((d) => deletions.push(deleteDoc(d.ref)));
+        recvNotesSnap.forEach((d) => {
+          deletedNoteIds.add(d.id);
+          deletions.push(deleteDoc(d.ref));
+        });
+        sentNotesSnap.forEach((d) => {
+          if (!deletedNoteIds.has(d.id)) {
+            deletions.push(deleteDoc(d.ref));
+          }
+        });
+        shareSnap.forEach((d) => deletions.push(deleteDoc(d.ref)));
+        deletions.push(deleteDoc(doc(db, 'users', uid)));
+
+        await Promise.all(deletions);
+
+        try {
+          await deleteUser(currentUser);
+          authDeleted = true;
+        } catch (authErr) {
+          const msg = authErr instanceof Error ? authErr.message : '';
+          if (msg.includes('requires-recent-login')) {
+            requiresRecentLogin = true;
+          }
+          await logOutUser().catch(() => {});
+        }
+      } catch (err) {
+        handleFirestoreError(err, OperationType.DELETE, `users/${uid}`);
+      }
+    }
+
+    // Clear all local device storage keys for BrightMind
+    try {
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith('bm_')) {
+          keysToRemove.push(key);
+        }
+      }
+      keysToRemove.forEach((k) => localStorage.removeItem(k));
+    } catch {
+      // ignore storage errors
+    }
+
+    // Reset local app state cleanly
+    const freshCode = generateShareCode();
+    setDisplayName('Player');
+    setPreferredTheme('botanical');
+    setDifficultyLevel(2);
+    setShareCode(freshCode);
+    setStreakDays(0);
+    setTodaySessionsCount(0);
+    setTotalSessions(0);
+    setShortTermScore(0);
+    setLongTermScore(0);
+    setSessions([]);
+    setCareNotes([]);
+    setJournalEntries([]);
+
+    if (authDeleted) {
+      return {
+        ok: true,
+        message: 'Your account, cloud records, private journal entries, and local device data have been permanently deleted.',
+      };
+    }
+    if (requiresRecentLogin) {
+      return {
+        ok: true,
+        message:
+          'All cloud records, journal entries, and device data have been deleted and you were signed out. For security, Google requires a fresh sign-in to also remove the Auth login token.',
+      };
+    }
+    return {
+      ok: true,
+      message: 'All saved BrightMind preferences, progress, and journal entries on this device have been permanently erased.',
+    };
+  };
+
   const currentTheme = THEMES[preferredTheme] || THEMES.botanical;
 
   return (
     <div className="min-h-screen bg-[#FDFBF7] dark:bg-slate-950 text-slate-900 dark:text-slate-100 pb-24 md:pb-16 transition-colors">
+      {/* WCAG 2.1 AA Keyboard Skip Link */}
+      <a
+        href="#top"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-emerald-900 focus:text-white focus:font-bold focus:text-sm focus:shadow-lg"
+      >
+        Skip to main content
+      </a>
+
       {/* Strict 3-Zone Top Bar Contract */}
       <header className="sticky top-0 z-30 flex items-center justify-between gap-8 px-6 py-4 bg-[#FDFBF7]/95 dark:bg-slate-950/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
         {/* Zone 1: Single text element wordmark */}
@@ -1228,6 +1365,9 @@ export default function App() {
                 />
               )}
             </section>
+
+            {/* Easy iOS & Android Download Card (auto-hides once installed) */}
+            <MobileDownloadCard largeText={largeText} />
           </div>
         )}
 
@@ -1436,6 +1576,14 @@ export default function App() {
           />
         )}
       </main>
+
+      {/* Google Compliance Footer & Privacy / Wellness / Account Deletion Modal */}
+      <ComplianceFooterAndModal
+        isSignedIn={!!currentUser}
+        displayName={displayName}
+        onExportAllData={handleExportAllData}
+        onDeleteAllUserData={handleDeleteAllUserData}
+      />
 
       {/* Mobile Fixed Bottom Navigation Bar (Ergonomic Thumb Zone) */}
       <nav

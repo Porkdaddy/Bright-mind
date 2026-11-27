@@ -314,7 +314,11 @@ service cloud.firestore {
           ])
         );
 
-      allow delete: if false;
+      // Owner-only account & data deletion (Google Play User Data Policy compliance)
+      allow delete: if isVerifiedUser() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        existing().ownerId == request.auth.uid;
     }
 
     // Collection 2: /sessions/{sessionId}
@@ -329,7 +333,7 @@ service cloud.firestore {
         exists(/databases/$(database)/documents/users/$(request.auth.uid));
 
       allow update: if false;
-      allow delete: if false;
+      allow delete: if isVerifiedUser() && isValidId(sessionId) && existing().ownerId == request.auth.uid;
     }
 
     // Collection 3: /careShares/{shareCode}
@@ -367,7 +371,7 @@ service cloud.firestore {
           'updatedAt'
         ]);
 
-      allow delete: if false;
+      allow delete: if isVerifiedUser() && isValidShareCode(shareCode) && existing().ownerId == request.auth.uid;
     }
 
     // Collection 4: /careNotes/{noteId}
@@ -389,7 +393,10 @@ service cloud.firestore {
         get(/databases/$(database)/documents/careShares/$(incoming().shareCode)).data.ownerId == incoming().recipientUid;
 
       allow update: if false;
-      allow delete: if isVerifiedUser() && isValidId(noteId) && existing().recipientUid == request.auth.uid;
+      allow delete: if isVerifiedUser() && isValidId(noteId) && (
+        existing().recipientUid == request.auth.uid ||
+        existing().ownerId == request.auth.uid
+      );
     }
 
     // Collection 5: /journalEntries/{entryId}
