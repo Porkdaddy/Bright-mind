@@ -1,0 +1,350 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidShareCode(code) {
+      return code is string && code.size() >= 6 && code.size() <= 16 && code.matches('^[A-Z0-9\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTheme(theme) {
+      return theme is string && theme.size() <= 20 && (
+        theme == 'botanical' ||
+        theme == 'cottage' ||
+        theme == 'ocean' ||
+        theme == 'symphony'
+      );
+    }
+
+    function isValidGameType(gameType) {
+      return gameType is string && gameType.size() <= 20 && (
+        gameType == 'pairs' ||
+        gameType == 'sequence' ||
+        gameType == 'story' ||
+        gameType == 'words' ||
+        gameType == 'mosaic' ||
+        gameType == 'missing'
+      );
+    }
+
+    // Blueprint Validation: UserProfile
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'displayName',
+        'preferredTheme',
+        'difficultyLevel',
+        'soundEnabled',
+        'voiceEnabled',
+        'largeText',
+        'streakDays',
+        'totalSessions',
+        'shortTermScore',
+        'longTermScore',
+        'shareCode',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId',
+        'displayName',
+        'preferredTheme',
+        'difficultyLevel',
+        'soundEnabled',
+        'voiceEnabled',
+        'largeText',
+        'streakDays',
+        'totalSessions',
+        'shortTermScore',
+        'longTermScore',
+        'shareCode',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.ownerId) &&
+      data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+      isValidTheme(data.preferredTheme) &&
+      data.difficultyLevel is int && data.difficultyLevel >= 1 && data.difficultyLevel <= 5 &&
+      data.soundEnabled is bool &&
+      data.voiceEnabled is bool &&
+      data.largeText is bool &&
+      data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000 &&
+      data.totalSessions is int && data.totalSessions >= 0 && data.totalSessions <= 100000 &&
+      data.shortTermScore is int && data.shortTermScore >= 0 && data.shortTermScore <= 100 &&
+      data.longTermScore is int && data.longTermScore >= 0 && data.longTermScore <= 100 &&
+      isValidShareCode(data.shareCode) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // Blueprint Validation: MemorySession
+    function isValidMemorySession(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'patientName',
+        'shareCode',
+        'gameType',
+        'memoryDomain',
+        'themeId',
+        'difficultyLevel',
+        'accuracy',
+        'durationSeconds',
+        'hintsUsed',
+        'confidenceRating',
+        'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId',
+        'patientName',
+        'shareCode',
+        'gameType',
+        'memoryDomain',
+        'themeId',
+        'difficultyLevel',
+        'accuracy',
+        'durationSeconds',
+        'hintsUsed',
+        'confidenceRating',
+        'createdAt'
+      ]) &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.ownerId) &&
+      data.patientName is string && data.patientName.size() >= 1 && data.patientName.size() <= 80 &&
+      isValidShareCode(data.shareCode) &&
+      isValidGameType(data.gameType) &&
+      data.memoryDomain is string && data.memoryDomain.size() <= 20 && (data.memoryDomain == 'short-term' || data.memoryDomain == 'long-term') &&
+      isValidTheme(data.themeId) &&
+      data.difficultyLevel is int && data.difficultyLevel >= 1 && data.difficultyLevel <= 5 &&
+      data.accuracy is int && data.accuracy >= 0 && data.accuracy <= 100 &&
+      data.durationSeconds is int && data.durationSeconds >= 1 && data.durationSeconds <= 7200 &&
+      data.hintsUsed is int && data.hintsUsed >= 0 && data.hintsUsed <= 100 &&
+      data.confidenceRating is string && data.confidenceRating.size() <= 20 && (
+        data.confidenceRating == 'supported' ||
+        data.confidenceRating == 'steady' ||
+        data.confidenceRating == 'confident' ||
+        data.confidenceRating == 'thriving'
+      ) &&
+      data.createdAt is timestamp;
+    }
+
+    // Blueprint Validation: CareShareSnapshot
+    function isValidCareShareSnapshot(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'patientName',
+        'shareCode',
+        'preferredTheme',
+        'difficultyLevel',
+        'shortTermScore',
+        'longTermScore',
+        'totalSessions',
+        'streakDays',
+        'recentGameType',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId',
+        'patientName',
+        'shareCode',
+        'preferredTheme',
+        'difficultyLevel',
+        'shortTermScore',
+        'longTermScore',
+        'totalSessions',
+        'streakDays',
+        'recentGameType',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.ownerId) &&
+      data.patientName is string && data.patientName.size() >= 1 && data.patientName.size() <= 80 &&
+      isValidShareCode(data.shareCode) &&
+      isValidTheme(data.preferredTheme) &&
+      data.difficultyLevel is int && data.difficultyLevel >= 1 && data.difficultyLevel <= 5 &&
+      data.shortTermScore is int && data.shortTermScore >= 0 && data.shortTermScore <= 100 &&
+      data.longTermScore is int && data.longTermScore >= 0 && data.longTermScore <= 100 &&
+      data.totalSessions is int && data.totalSessions >= 0 && data.totalSessions <= 100000 &&
+      data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 10000 &&
+      isValidGameType(data.recentGameType) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // Blueprint Validation: CaregiverNote
+    function isValidCaregiverNote(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'recipientUid',
+        'shareCode',
+        'authorName',
+        'relationship',
+        'message',
+        'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId',
+        'recipientUid',
+        'shareCode',
+        'authorName',
+        'relationship',
+        'message',
+        'createdAt'
+      ]) &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.ownerId) &&
+      isValidId(data.recipientUid) &&
+      isValidShareCode(data.shareCode) &&
+      data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+      data.relationship is string && data.relationship.size() >= 1 && data.relationship.size() <= 40 &&
+      data.message is string && data.message.size() >= 1 && data.message.size() <= 280 &&
+      data.createdAt is timestamp;
+    }
+
+    // Collection 1: /users/{userId}
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidUserProfile(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidUserProfile(incoming()) &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().shareCode == existing().shareCode &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Action 1: Update Preferences & Theme
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName',
+            'preferredTheme',
+            'difficultyLevel',
+            'soundEnabled',
+            'voiceEnabled',
+            'largeText',
+            'updatedAt'
+          ]) ||
+          // Action 2: Sync Progress Metrics
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'difficultyLevel',
+            'streakDays',
+            'totalSessions',
+            'shortTermScore',
+            'longTermScore',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if false;
+    }
+
+    // Collection 2: /sessions/{sessionId}
+    match /sessions/{sessionId} {
+      allow get: if isSignedIn() && isValidId(sessionId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(sessionId) &&
+        isValidMemorySession(incoming()) &&
+        incoming().createdAt == request.time &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // Collection 3: /careShares/{shareCode}
+    match /careShares/{shareCode} {
+      // Caregivers who know the exact shareCode can read the single snapshot via get
+      allow get: if isSignedIn() && isValidShareCode(shareCode);
+      // Listing is restricted strictly to the owner of the share snapshot
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser() &&
+        isValidShareCode(shareCode) &&
+        isValidCareShareSnapshot(incoming()) &&
+        incoming().shareCode == shareCode &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+
+      allow update: if isVerifiedUser() &&
+        isValidCareShareSnapshot(incoming()) &&
+        isValidShareCode(shareCode) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().shareCode == existing().shareCode &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'patientName',
+          'preferredTheme',
+          'difficultyLevel',
+          'shortTermScore',
+          'longTermScore',
+          'totalSessions',
+          'streakDays',
+          'recentGameType',
+          'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // Collection 4: /careNotes/{noteId}
+    match /careNotes/{noteId} {
+      allow get: if isSignedIn() && isValidId(noteId) && (
+        existing().recipientUid == request.auth.uid ||
+        existing().ownerId == request.auth.uid
+      );
+      allow list: if isSignedIn() && (
+        resource.data.recipientUid == request.auth.uid ||
+        resource.data.ownerId == request.auth.uid
+      );
+
+      allow create: if isVerifiedUser() &&
+        isValidId(noteId) &&
+        isValidCaregiverNote(incoming()) &&
+        incoming().createdAt == request.time &&
+        exists(/databases/$(database)/documents/careShares/$(incoming().shareCode)) &&
+        get(/databases/$(database)/documents/careShares/$(incoming().shareCode)).data.ownerId == incoming().recipientUid;
+
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(noteId) && existing().recipientUid == request.auth.uid;
+    }
+  }
+}

@@ -1,0 +1,343 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Stores a player's non-PII memory companion preferences, adaptive difficulty level, and aggregate cognitive scores.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the user who owns this profile.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "First name or friendly nickname of the player.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "preferredTheme": {
+          "type": "string",
+          "description": "Selected visual storybook theme.",
+          "enum": ["botanical", "cottage", "ocean", "symphony"]
+        },
+        "difficultyLevel": {
+          "type": "number",
+          "description": "Current adaptive difficulty level from 1 to 5."
+        },
+        "soundEnabled": {
+          "type": "boolean",
+          "description": "Whether gentle audio chimes are enabled."
+        },
+        "voiceEnabled": {
+          "type": "boolean",
+          "description": "Whether spoken positive affirmations are enabled."
+        },
+        "largeText": {
+          "type": "boolean",
+          "description": "Whether senior high-visibility typography scaling is active."
+        },
+        "streakDays": {
+          "type": "number",
+          "description": "Consecutive days of cognitive practice."
+        },
+        "totalSessions": {
+          "type": "number",
+          "description": "Total completed memory game sessions."
+        },
+        "shortTermScore": {
+          "type": "number",
+          "description": "Rolling short-term working memory score (0-100)."
+        },
+        "longTermScore": {
+          "type": "number",
+          "description": "Rolling long-term associative recall score (0-100)."
+        },
+        "shareCode": {
+          "type": "string",
+          "description": "Invite code for sharing progress with a trusted caregiver.",
+          "minLength": 6,
+          "maxLength": 16,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of profile creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "preferredTheme",
+        "difficultyLevel",
+        "soundEnabled",
+        "voiceEnabled",
+        "largeText",
+        "streakDays",
+        "totalSessions",
+        "shortTermScore",
+        "longTermScore",
+        "shareCode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MemorySession": {
+      "title": "MemorySession",
+      "description": "Records a completed short-term or long-term memory exercise session for longitudinal tracking.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the player who completed the session.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "patientName": {
+          "type": "string",
+          "description": "Display name of the player.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "shareCode": {
+          "type": "string",
+          "description": "Share code linking this session to authorized caregivers.",
+          "minLength": 6,
+          "maxLength": 16,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "gameType": {
+          "type": "string",
+          "description": "Identifier of the puzzle completed.",
+          "enum": ["pairs", "sequence", "story", "words", "mosaic", "missing"]
+        },
+        "memoryDomain": {
+          "type": "string",
+          "description": "Cognitive domain targeted by the session.",
+          "enum": ["short-term", "long-term"]
+        },
+        "themeId": {
+          "type": "string",
+          "description": "Theme active during the session.",
+          "enum": ["botanical", "cottage", "ocean", "symphony"]
+        },
+        "difficultyLevel": {
+          "type": "number",
+          "description": "Difficulty tier (1-5) completed."
+        },
+        "accuracy": {
+          "type": "number",
+          "description": "Accuracy percentage (0-100)."
+        },
+        "durationSeconds": {
+          "type": "number",
+          "description": "Duration of the exercise in seconds."
+        },
+        "hintsUsed": {
+          "type": "number",
+          "description": "Number of supportive hints used."
+        },
+        "confidenceRating": {
+          "type": "string",
+          "description": "Positive confidence outcome tier.",
+          "enum": ["supported", "steady", "confident", "thriving"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when session was recorded."
+        }
+      },
+      "required": [
+        "ownerId",
+        "patientName",
+        "shareCode",
+        "gameType",
+        "memoryDomain",
+        "themeId",
+        "difficultyLevel",
+        "accuracy",
+        "durationSeconds",
+        "hintsUsed",
+        "confidenceRating",
+        "createdAt"
+      ]
+    },
+    "CareShareSnapshot": {
+      "title": "CareShareSnapshot",
+      "description": "Caregiver-accessible progress summary published by a player using their unique shareCode as document ID.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the player publishing this share snapshot.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "patientName": {
+          "type": "string",
+          "description": "Display name of the player.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "shareCode": {
+          "type": "string",
+          "description": "Unique share code matching the document ID.",
+          "minLength": 6,
+          "maxLength": 16,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "preferredTheme": {
+          "type": "string",
+          "description": "Favorite theme of the player.",
+          "enum": ["botanical", "cottage", "ocean", "symphony"]
+        },
+        "difficultyLevel": {
+          "type": "number",
+          "description": "Current adaptive difficulty level (1-5)."
+        },
+        "shortTermScore": {
+          "type": "number",
+          "description": "Short-term memory index (0-100)."
+        },
+        "longTermScore": {
+          "type": "number",
+          "description": "Long-term memory index (0-100)."
+        },
+        "totalSessions": {
+          "type": "number",
+          "description": "Total completed sessions."
+        },
+        "streakDays": {
+          "type": "number",
+          "description": "Current consecutive day streak."
+        },
+        "recentGameType": {
+          "type": "string",
+          "description": "Most recently completed activity.",
+          "enum": ["pairs", "sequence", "story", "words", "mosaic", "missing"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "patientName",
+        "shareCode",
+        "preferredTheme",
+        "difficultyLevel",
+        "shortTermScore",
+        "longTermScore",
+        "totalSessions",
+        "streakDays",
+        "recentGameType",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CaregiverNote": {
+      "title": "CaregiverNote",
+      "description": "Positive encouragement note sent by a caregiver or family member to a player.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the caregiver who authored the note.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recipientUid": {
+          "type": "string",
+          "description": "UID of the player receiving the note.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "shareCode": {
+          "type": "string",
+          "description": "Share code of the recipient player.",
+          "minLength": 6,
+          "maxLength": 16,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Name of the caregiver or family member.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "relationship": {
+          "type": "string",
+          "description": "Relationship label (e.g. Daughter, Caregiver, Spouse).",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "message": {
+          "type": "string",
+          "description": "Warm encouragement message for the player.",
+          "minLength": 1,
+          "maxLength": 280
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when note was created."
+        }
+      },
+      "required": [
+        "ownerId",
+        "recipientUid",
+        "shareCode",
+        "authorName",
+        "relationship",
+        "message",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private player profile and adaptive difficulty state."
+    },
+    "/sessions/{sessionId}": {
+      "schema": {
+        "$ref": "#/entities/MemorySession"
+      },
+      "description": "Completed short-term and long-term cognitive exercise logs."
+    },
+    "/careShares/{shareCode}": {
+      "schema": {
+        "$ref": "#/entities/CareShareSnapshot"
+      },
+      "description": "Caregiver-accessible progress summary keyed by the player's shareCode."
+    },
+    "/careNotes/{noteId}": {
+      "schema": {
+        "$ref": "#/entities/CaregiverNote"
+      },
+      "description": "Encouragement notes sent from caregivers to players."
+    }
+  }
+}

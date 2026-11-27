@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F5132" />
+      <stop offset="100%" stop-color="#1E3A2F" />
+    </linearGradient>
+    <linearGradient id="petal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE68A" />
+      <stop offset="100%" stop-color="#F59E0B" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)" />
+  <g transform="translate(256, 256)">
+    <circle cx="0" cy="-84" r="54" fill="url(#petal)" opacity="0.95" />
+    <circle cx="80" cy="-26" r="54" fill="url(#petal)" opacity="0.9" />
+    <circle cx="50" cy="68" r="54" fill="url(#petal)" opacity="0.95" />
+    <circle cx="-50" cy="68" r="54" fill="url(#petal)" opacity="0.9" />
+    <circle cx="-80" cy="-26" r="54" fill="url(#petal)" opacity="0.95" />
+    <circle cx="0" cy="0" r="46" fill="#FDFBF7" />
+    <circle cx="0" cy="0" r="22" fill="#D97706" />
+  </g>
+</svg>
