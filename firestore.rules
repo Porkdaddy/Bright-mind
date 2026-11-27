@@ -227,6 +227,51 @@ service cloud.firestore {
       data.createdAt is timestamp;
     }
 
+    // Blueprint Validation: JournalEntry
+    function isValidJournalEntry(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'entryType',
+        'title',
+        'promptQuestion',
+        'content',
+        'clarityLevel',
+        'progressRating',
+        'themeId',
+        'wordCount',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId',
+        'entryType',
+        'title',
+        'promptQuestion',
+        'content',
+        'clarityLevel',
+        'progressRating',
+        'themeId',
+        'wordCount',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.ownerId) &&
+      data.entryType is string && data.entryType.size() <= 20 && (
+        data.entryType == 'guided' ||
+        data.entryType == 'freewrite'
+      ) &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+      data.promptQuestion is string && data.promptQuestion.size() <= 240 &&
+      data.content is string && data.content.size() >= 1 && data.content.size() <= 5000 &&
+      data.clarityLevel is int && data.clarityLevel >= 1 && data.clarityLevel <= 5 &&
+      data.progressRating is int && data.progressRating >= 1 && data.progressRating <= 5 &&
+      isValidTheme(data.themeId) &&
+      data.wordCount is int && data.wordCount >= 0 && data.wordCount <= 2000 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
     // Collection 1: /users/{userId}
     match /users/{userId} {
       allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
@@ -345,6 +390,39 @@ service cloud.firestore {
 
       allow update: if false;
       allow delete: if isVerifiedUser() && isValidId(noteId) && existing().recipientUid == request.auth.uid;
+    }
+
+    // Collection 5: /journalEntries/{entryId}
+    match /journalEntries/{entryId} {
+      allow get: if isSignedIn() && isValidId(entryId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser() &&
+        isValidId(entryId) &&
+        isValidJournalEntry(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+
+      allow update: if isVerifiedUser() &&
+        isValidJournalEntry(incoming()) &&
+        isValidId(entryId) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().entryType == existing().entryType &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'promptQuestion',
+          'content',
+          'clarityLevel',
+          'progressRating',
+          'wordCount',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser() && isValidId(entryId) && existing().ownerId == request.auth.uid;
     }
   }
 }

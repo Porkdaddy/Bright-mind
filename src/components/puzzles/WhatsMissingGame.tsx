@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Eye, HelpCircle, RotateCcw, Sparkles, TrendingUp, Volume2 } from 'lucide-react';
 import {
+  buildDifficultyCardPool,
   ConfidenceRating,
   DIFFICULTY_SPECS,
   ThemeCardItem,
@@ -61,15 +62,40 @@ export const WhatsMissingGame: React.FC<WhatsMissingGameProps> = ({
   const [finalAccuracy, setFinalAccuracy] = useState(100);
 
   const setupRound = (nextRound: number) => {
-    const shuffled = [...theme.cards];
-    for (let i = shuffled.length - 1; i > 0; i--) {
+    const basePool = buildDifficultyCardPool(
+      theme,
+      trayCount,
+      difficultyLevel >= 3 ? Math.min(2, spec.lookAlikePairCount) : 0
+    );
+    const shuffledTray = [...basePool];
+    for (let i = shuffledTray.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      [shuffledTray[i], shuffledTray[j]] = [shuffledTray[j], shuffledTray[i]];
     }
 
-    const onTray = shuffled.slice(0, trayCount);
+    const onTray = shuffledTray.slice(0, trayCount);
     const hidden = onTray.slice(0, hiddenCount);
-    const distractors = shuffled.slice(trayCount, trayCount + 3);
+    const onTrayIds = new Set(onTray.map((t) => t.id));
+
+    // On Levels 2+, include visually similar look-alike cousins of the hidden item(s) as clever distractors!
+    const allRemaining = [...theme.lookAlikeCards, ...theme.cards].filter((c) => !onTrayIds.has(c.id));
+    const lookAlikeDistractors =
+      difficultyLevel >= 2
+        ? allRemaining.filter((c) =>
+            hidden.some((h) => h.similarGroup && c.similarGroup === h.similarGroup)
+          )
+        : [];
+
+    const distractors: ThemeCardItem[] = [];
+    const seenChoiceIds = new Set(hidden.map((h) => h.id));
+    for (const d of [...lookAlikeDistractors, ...allRemaining]) {
+      if (distractors.length >= 3) break;
+      if (!seenChoiceIds.has(d.id)) {
+        distractors.push(d);
+        seenChoiceIds.add(d.id);
+      }
+    }
+
     const choices = [...hidden, ...distractors];
     for (let i = choices.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -84,7 +110,9 @@ export const WhatsMissingGame: React.FC<WhatsMissingGameProps> = ({
     setShowClue(false);
     setPhase('STUDY');
     setStatusMessage(
-      `Round ${nextRound} of ${TOTAL_ROUNDS}: Take a calm look at the ${trayCount} keepsakes on the tray — you've got this!`
+      difficultyLevel >= 3
+        ? `Round ${nextRound} of ${TOTAL_ROUNDS}: Look closely at each keepsake's exact details — similar look-alike decoys will appear when you guess! You've got this!`
+        : `Round ${nextRound} of ${TOTAL_ROUNDS}: Take a calm look at the ${trayCount} keepsakes on the tray — you've got this!`
     );
   };
 

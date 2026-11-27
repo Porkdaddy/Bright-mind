@@ -59,7 +59,11 @@ export const WordGardenGame: React.FC<WordGardenGameProps> = ({
 
   const setupRound = (idx: number) => {
     const item = puzzlePool[idx] || puzzlePool[0];
-    const combined = [...item.relatedWords, ...item.distractors];
+    const activeDistractors =
+      difficultyLevel >= 3 && item.hardDistractors && item.hardDistractors.length > 0
+        ? item.hardDistractors
+        : item.distractors;
+    const combined = [...item.relatedWords, ...activeDistractors];
     for (let i = combined.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [combined[i], combined[j]] = [combined[j], combined[i]];

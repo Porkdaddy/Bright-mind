@@ -312,6 +312,82 @@
         "message",
         "createdAt"
       ]
+    },
+    "JournalEntry": {
+      "title": "JournalEntry",
+      "description": "Private personal memory recovery reflection or free-writing journal entry authored by the player.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID of the player who authored the journal entry.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "entryType": {
+          "type": "string",
+          "description": "Whether this entry answers a guided recovery question or is free writing.",
+          "enum": ["guided", "freewrite"]
+        },
+        "title": {
+          "type": "string",
+          "description": "Short title or headline for the journal entry.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "promptQuestion": {
+          "type": "string",
+          "description": "Optional guided memory-recovery question answered by the entry.",
+          "maxLength": 240
+        },
+        "content": {
+          "type": "string",
+          "description": "Body prose written by the user about their memory progress and thoughts.",
+          "minLength": 1,
+          "maxLength": 5000
+        },
+        "clarityLevel": {
+          "type": "number",
+          "description": "Self-rated memory clarity today (1 to 5)."
+        },
+        "progressRating": {
+          "type": "number",
+          "description": "Self-rated recovery progress feeling (1 to 5)."
+        },
+        "themeId": {
+          "type": "string",
+          "description": "Active theme when the journal entry was written.",
+          "enum": ["botanical", "cottage", "ocean", "symphony"]
+        },
+        "wordCount": {
+          "type": "number",
+          "description": "Word count of the written journal content."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of entry creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last entry update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "entryType",
+        "title",
+        "promptQuestion",
+        "content",
+        "clarityLevel",
+        "progressRating",
+        "themeId",
+        "wordCount",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -338,6 +414,12 @@
         "$ref": "#/entities/CaregiverNote"
       },
       "description": "Encouragement notes sent from caregivers to players."
+    },
+    "/journalEntries/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/JournalEntry"
+      },
+      "description": "Private memory recovery reflection and free-writing journal entries owned strictly by the player."
     }
   }
 }

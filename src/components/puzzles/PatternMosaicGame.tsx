@@ -29,8 +29,6 @@ interface PatternMosaicGameProps {
   }) => void;
 }
 
-const TOTAL_ROUNDS = 3;
-
 export const PatternMosaicGame: React.FC<PatternMosaicGameProps> = ({
   theme,
   difficultyLevel,
@@ -44,11 +42,17 @@ export const PatternMosaicGame: React.FC<PatternMosaicGameProps> = ({
   const gridSize = spec.mosaicGridSize;
   const totalCells = gridSize * gridSize;
   const targetCount = spec.mosaicLitCount;
+  const totalRounds = spec.mosaicRounds;
+  const decoyCount = difficultyLevel >= 5 ? 3 : difficultyLevel >= 3 ? 2 : 0;
   const featuredSymbol = theme.cards[0]?.symbol || '🌻';
   const featuredLabel = theme.cards[0]?.label || 'Sunbeam';
+  const decoyCard = theme.lookAlikeCards[0] || theme.cards[1];
+  const decoySymbol = decoyCard?.symbol || '🌼';
+  const decoyLabel = decoyCard?.label || 'Look-Alike Cousin';
 
   const [round, setRound] = useState(1);
   const [targetCells, setTargetCells] = useState<number[]>([]);
+  const [decoyCells, setDecoyCells] = useState<number[]>([]);
   const [foundCells, setFoundCells] = useState<number[]>([]);
   const [gentleMissCell, setGentleMissCell] = useState<number | null>(null);
   const [hintCell, setHintCell] = useState<number | null>(null);
@@ -69,15 +73,19 @@ export const PatternMosaicGame: React.FC<PatternMosaicGameProps> = ({
       [indices[i], indices[j]] = [indices[j], indices[i]];
     }
     const chosen = indices.slice(0, targetCount);
+    const decoys = decoyCount > 0 ? indices.slice(targetCount, targetCount + decoyCount) : [];
 
     setRound(nextRoundNumber);
     setTargetCells(chosen);
+    setDecoyCells(decoys);
     setFoundCells([]);
     setGentleMissCell(null);
     setHintCell(null);
     setIsPreviewing(true);
     setEncouragement(
-      `Round ${nextRoundNumber} of ${TOTAL_ROUNDS}: Picture the ${targetCount} glowing ${featuredLabel} spots — you're doing wonderful!`
+      decoyCount > 0
+        ? `Round ${nextRoundNumber} of ${totalRounds}: Remember ONLY the ${targetCount} ${featuredLabel} (${featuredSymbol}) tiles — ignore the look-alike ${decoyLabel} (${decoySymbol}) decoys! You've got this!`
+        : `Round ${nextRoundNumber} of ${totalRounds}: Picture the ${targetCount} glowing ${featuredLabel} spots — you're doing wonderful!`
     );
   };
 
@@ -115,7 +123,7 @@ export const PatternMosaicGame: React.FC<PatternMosaicGameProps> = ({
       setGentleMissCell(null);
 
       if (nextFound.length === targetCells.length) {
-        if (round < TOTAL_ROUNDS) {
+        if (round < totalRounds) {
           const msg = `Great job! You're doing wonderful — ready for Round ${round + 1}!`;
           setEncouragement(msg);
           speakAffirmation(msg, voiceEnabled);
@@ -124,7 +132,7 @@ export const PatternMosaicGame: React.FC<PatternMosaicGameProps> = ({
           }, 950);
         } else {
           const elapsed = Math.max(6, Math.round((Date.now() - startTime) / 1000));
-          const totalTargets = targetCount * TOTAL_ROUNDS;
+          const totalTargets = targetCount * totalRounds;
           const computedAcc = Math.max(
             70,
             Math.min(100, Math.round((totalTargets / (totalTargets + mistakes)) * 100))
@@ -155,12 +163,15 @@ export const PatternMosaicGame: React.FC<PatternMosaicGameProps> = ({
         );
       }
     } else {
+      const hitDecoy = decoyCells.includes(cellIndex);
       setMistakes((m) => m + 1);
       setGentleMissCell(cellIndex);
       playGentleChime('gentle-try', soundEnabled);
-      const msg = getRandomAffirmation('gentleTry');
+      const msg = hitDecoy
+        ? `Ooh, tricky look-alike! That spot had the ${decoyLabel} (${decoySymbol}) decoy — look for ${featuredLabel} (${featuredSymbol})! You've got this!`
+        : getRandomAffirmation('gentleTry');
       setEncouragement(msg);
-      window.setTimeout(() => setGentleMissCell(null), 650);
+      window.setTimeout(() => setGentleMissCell(null), 750);
     }
   };
 
@@ -193,7 +204,8 @@ export const PatternMosaicGame: React.FC<PatternMosaicGameProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
         <div>
           <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            All-Ages Spatial Pattern Game · {spec.title} · Round {round} of {TOTAL_ROUNDS} · {foundCells.length}/{targetCount} Found
+            All-Ages Spatial Pattern Game · {spec.title} · Round {round} of {totalRounds} · {foundCells.length}/{targetCount} Found
+            {decoyCount > 0 && <span> · Look-Alike Decoys Active ({decoySymbol})</span>}
           </div>
           <p
             className={`mt-1 font-medium text-slate-900 dark:text-slate-100 ${
@@ -210,7 +222,7 @@ export const PatternMosaicGame: React.FC<PatternMosaicGameProps> = ({
               type="button"
               onClick={() => {
                 setIsPreviewing(false);
-                setEncouragement(`Your turn! Tap the ${targetCount} glowing spots you remember.`);
+                setEncouragement(`Your turn! Tap the ${targetCount} ${featuredLabel} (${featuredSymbol}) spots you remember.`);
               }}
               className="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5"
             >
@@ -257,8 +269,10 @@ export const PatternMosaicGame: React.FC<PatternMosaicGameProps> = ({
         <div className={`grid ${gridColsClass} gap-3 sm:gap-4 w-full max-w-lg`}>
           {Array.from({ length: totalCells }, (_, idx) => {
             const isTarget = targetCells.includes(idx);
+            const isDecoy = decoyCells.includes(idx);
             const isFound = foundCells.includes(idx);
             const showGlow = (isPreviewing && isTarget) || isFound;
+            const showDecoyPreview = isPreviewing && isDecoy;
             const isHinted = !isPreviewing && hintCell === idx;
             const isGentleMiss = gentleMissCell === idx;
 
@@ -270,11 +284,15 @@ export const PatternMosaicGame: React.FC<PatternMosaicGameProps> = ({
                 aria-label={
                   showGlow
                     ? `Tile ${idx + 1}, glowing ${featuredLabel}`
+                    : showDecoyPreview
+                    ? `Tile ${idx + 1}, decoy ${decoyLabel}`
                     : `Tile ${idx + 1}, unrevealed`
                 }
                 className={`aspect-square min-h-[72px] sm:min-h-[96px] rounded-2xl flex flex-col items-center justify-center transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${
                   showGlow
                     ? 'bg-emerald-600 dark:bg-emerald-700 text-white border-2 border-emerald-800 shadow-md scale-[1.02]'
+                    : showDecoyPreview
+                    ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-950 dark:text-amber-200 border-2 border-amber-400 shadow-sm'
                     : isHinted
                     ? 'bg-amber-100 dark:bg-amber-950/70 border-2 border-amber-500 text-amber-900 dark:text-amber-200 shadow-md'
                     : isGentleMiss
@@ -286,6 +304,13 @@ export const PatternMosaicGame: React.FC<PatternMosaicGameProps> = ({
                   <span className="text-3xl sm:text-4xl select-none" role="img" aria-hidden="true">
                     {featuredSymbol}
                   </span>
+                ) : showDecoyPreview ? (
+                  <div className="flex flex-col items-center">
+                    <span className="text-2xl sm:text-3xl select-none opacity-90" role="img" aria-hidden="true">
+                      {decoySymbol}
+                    </span>
+                    <span className="text-[10px] font-bold uppercase tracking-tight">Decoy</span>
+                  </div>
                 ) : isHinted ? (
                   <span className="text-xs font-bold">Glowing Clue</span>
                 ) : (
@@ -311,7 +336,7 @@ export const PatternMosaicGame: React.FC<PatternMosaicGameProps> = ({
                 Great Job! You&apos;ve Got This — You&apos;re Doing Wonderful!
               </h3>
               <p className="text-emerald-100 text-sm sm:text-base max-w-2xl">
-                You completed all {TOTAL_ROUNDS} glowing mosaic patterns with joyful focus. This fun spatial puzzle sharpens visual memory for players of every age.
+                You completed all {totalRounds} glowing mosaic patterns with joyful focus. This fun spatial puzzle sharpens visual memory for players of every age.
               </p>
             </div>
 
@@ -319,7 +344,7 @@ export const PatternMosaicGame: React.FC<PatternMosaicGameProps> = ({
               type="button"
               onClick={() =>
                 speakAffirmation(
-                  `Great job! You've got this! You're doing wonderful — you completed all ${TOTAL_ROUNDS} pattern mosaics with ${finalAccuracy} percent accuracy!`,
+                  `Great job! You've got this! You're doing wonderful — you completed all ${totalRounds} pattern mosaics with ${finalAccuracy} percent accuracy!`,
                   true
                 )
               }

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Eye, HelpCircle, RotateCcw, Sparkles, TrendingUp, Volume2 } from 'lucide-react';
 import {
+  buildDifficultyCardPool,
   ConfidenceRating,
   DIFFICULTY_SPECS,
   ThemeCardItem,
@@ -64,7 +65,7 @@ export const PairMatchGame: React.FC<PairMatchGameProps> = ({
   const [finalAccuracy, setFinalAccuracy] = useState(100);
 
   const initializeBoard = () => {
-    const selectedItems = theme.cards.slice(0, spec.pairCount);
+    const selectedItems = buildDifficultyCardPool(theme, spec.pairCount, spec.lookAlikePairCount);
     const paired: DeckCard[] = [];
     selectedItems.forEach((item, idx) => {
       paired.push({
@@ -101,7 +102,11 @@ export const PairMatchGame: React.FC<PairMatchGameProps> = ({
     setIsPreviewing(true);
     setStartTime(Date.now());
     setEncouragement(
-      `Memorize the ${spec.pairCount} pairs for ${spec.previewSeconds} seconds — or tap "Ready Now" anytime.`
+      spec.lookAlikePairCount > 0
+        ? `Watch closely! Level ${difficultyLevel} includes ${spec.lookAlikePairCount} look-alike card ${
+            spec.lookAlikePairCount === 1 ? 'family' : 'families'
+          } — spot the subtle differences! You've got this!`
+        : `Memorize the ${spec.pairCount} pairs for ${spec.previewSeconds} seconds — or tap "Ready Now" anytime.`
     );
   };
 
@@ -192,8 +197,14 @@ export const PairMatchGame: React.FC<PairMatchGameProps> = ({
           }
         }, 280);
       } else {
-        // Gentle non-punitive feedback
-        const msg = getRandomAffirmation('gentleTry');
+        // Check if player flipped two visually similar look-alike cousins!
+        const isLookAlikeCousin =
+          Boolean(firstCard.item.similarGroup) &&
+          firstCard.item.similarGroup === secondCard.item.similarGroup;
+
+        const msg = isLookAlikeCousin
+          ? `Ooh, sharp eye! "${firstCard.item.label}" and "${secondCard.item.label}" are look-alike cousins — so close! Look for the exact match, you've got this!`
+          : getRandomAffirmation('gentleTry');
         setEncouragement(msg);
         playGentleChime('gentle-try', soundEnabled);
 
@@ -204,7 +215,7 @@ export const PairMatchGame: React.FC<PairMatchGameProps> = ({
             )
           );
           setSelectedIndices([]);
-        }, 950);
+        }, isLookAlikeCousin ? 1250 : 950);
       }
     }
   };
@@ -306,6 +317,12 @@ export const PairMatchGame: React.FC<PairMatchGameProps> = ({
         <div>
           <div className="text-xs font-medium text-slate-500 dark:text-slate-400">
             Short-Term Spatial Working Memory · {spec.title} · {matches}/{spec.pairCount} Pairs Found
+            {spec.lookAlikePairCount > 0 && (
+              <span>
+                {' '}· Look-Alike Challenge Active ({spec.lookAlikePairCount}{' '}
+                {spec.lookAlikePairCount === 1 ? 'Cousin Pair' : 'Cousin Pairs'})
+              </span>
+            )}
           </div>
           <p
             className={`mt-1 font-medium text-slate-900 dark:text-slate-100 ${
@@ -397,7 +414,7 @@ export const PairMatchGame: React.FC<PairMatchGameProps> = ({
                       {card.item.label}
                     </span>
                     <span className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                      {card.item.category}
+                      {card.item.detailTag ? `${card.item.category} · ${card.item.detailTag}` : card.item.category}
                     </span>
                   </>
                 ) : (

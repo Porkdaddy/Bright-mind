@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { HelpCircle, Play, RotateCcw, Sparkles, TrendingUp, Volume2 } from 'lucide-react';
 import {
+  buildDifficultyCardPool,
   ConfidenceRating,
   DIFFICULTY_SPECS,
   ThemeConfig,
@@ -39,7 +40,8 @@ export const MelodySequenceGame: React.FC<MelodySequenceGameProps> = ({
   onCompleteSession,
 }) => {
   const spec = DIFFICULTY_SPECS[difficultyLevel] || DIFFICULTY_SPECS[2];
-  const padItems = theme.cards.slice(0, 6);
+  const padCount = difficultyLevel >= 4 ? 8 : 6;
+  const padItems = buildDifficultyCardPool(theme, padCount, difficultyLevel >= 3 ? 2 : 0);
 
   const [sequence, setSequence] = useState<number[]>([]);
   const [userStep, setUserStep] = useState<number>(0);
@@ -58,23 +60,24 @@ export const MelodySequenceGame: React.FC<MelodySequenceGameProps> = ({
   const playSequenceDemo = (seqToPlay: number[]) => {
     setIsPlayingDemo(true);
     setHintPad(null);
-    setStatusMessage('Listening to the melody pattern... Watch the glowing tiles!');
+    setStatusMessage('Listening to the melody pattern... Watch the glowing tiles! You\'ve got this!');
 
+    const stepMs = spec.sequenceSpeedMs;
     seqToPlay.forEach((padIdx, stepIdx) => {
       window.setTimeout(() => {
         setActivePad(padIdx);
         playGentleChime('note', soundEnabled, padIdx);
-      }, stepIdx * 780 + 300);
+      }, stepIdx * stepMs + 280);
 
       window.setTimeout(() => {
         setActivePad(null);
         if (stepIdx === seqToPlay.length - 1) {
           setIsPlayingDemo(false);
           setStatusMessage(
-            `Your turn! Tap the ${seqToPlay.length} ${theme.name} chimes in the same order.`
+            `Your turn! Tap the ${seqToPlay.length} ${theme.name} chimes in the same order — you're doing wonderful!`
           );
         }
-      }, stepIdx * 780 + 820);
+      }, stepIdx * stepMs + Math.round(stepMs * 0.92));
     });
   };
 
@@ -231,11 +234,11 @@ export const MelodySequenceGame: React.FC<MelodySequenceGameProps> = ({
         })}
       </div>
 
-      {/* 6 Musical Lantern / Theme Pads */}
+      {/* 6 or 8 Musical Lantern / Theme Pads */}
       <div
         className={`p-5 sm:p-7 rounded-3xl ${theme.arenaBgLight} ${theme.arenaBgDark} border border-slate-200/80 dark:border-slate-800`}
       >
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 sm:gap-5">
+        <div className={`grid gap-4 sm:gap-5 ${padCount === 8 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-2 sm:grid-cols-3'}`}>
           {padItems.map((item, idx) => {
             const isLit = activePad === idx;
             const isHinted = hintPad === idx;

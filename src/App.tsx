@@ -10,6 +10,7 @@ import {
 } from 'firebase/auth';
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   limit,
@@ -22,6 +23,7 @@ import {
   where,
 } from 'firebase/firestore';
 import {
+  BookHeart,
   BookOpen,
   Compass,
   Grid2x2,
@@ -56,6 +58,7 @@ import {
   ThemeId,
 } from './data/themesAndPuzzles';
 import { DailyGoalCard } from './components/DailyGoalCard';
+import { JournalEntryRecord, MemoryJournal } from './components/MemoryJournal';
 import { PairMatchGame } from './components/puzzles/PairMatchGame';
 import { MelodySequenceGame } from './components/puzzles/MelodySequenceGame';
 import { StoryKeepsakeGame } from './components/puzzles/StoryKeepsakeGame';
@@ -71,7 +74,7 @@ import {
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
 import { getRandomAffirmation, playGentleChime, speakAffirmation } from './utils/feedbackEngine';
 
-type NavTab = 'play' | 'themes' | 'progress' | 'caregiver';
+type NavTab = 'play' | 'journal' | 'themes' | 'progress' | 'caregiver';
 
 function getTodayDateKey(): string {
   const now = new Date();
@@ -106,6 +109,35 @@ const INITIAL_CARE_NOTES: CareNoteRecord[] = [
     message:
       'Wonderful improvement on your Storybook Keepsake recall this week — keep enjoying Level 2 and Level 3 at your own pace.',
     dateLabel: '3 days ago',
+  },
+];
+
+const INITIAL_JOURNAL_ENTRIES: JournalEntryRecord[] = [
+  {
+    id: 'journal-demo-1',
+    entryType: 'guided',
+    title: 'Progress Check-In · Steady Morning Recall',
+    promptQuestion: 'How much progress do you feel you are making with your memory this week?',
+    content:
+      'This week I noticed I was able to spot the look-alike flower cards much faster without feeling rushed. Taking a deep breath and picturing the garden path really helps my focus.',
+    clarityLevel: 4,
+    progressRating: 4,
+    themeId: 'botanical',
+    wordCount: 31,
+    dateLabel: '2 days ago',
+  },
+  {
+    id: 'journal-demo-2',
+    entryType: 'freewrite',
+    title: 'Afternoon Tea & Piano Memories',
+    promptQuestion: '',
+    content:
+      'Playing the Starlight Symphony melodies reminded me of Sunday afternoons listening to piano records in the living room. Writing it down keeps the memory bright and warm.',
+    clarityLevel: 5,
+    progressRating: 5,
+    themeId: 'symphony',
+    wordCount: 27,
+    dateLabel: 'Yesterday',
   },
 ];
 
@@ -148,6 +180,18 @@ export default function App() {
   const [longTermScore, setLongTermScore] = useState<number>(92);
   const [sessions, setSessions] = useState<SessionRecord[]>(INITIAL_DEMO_SESSIONS);
   const [careNotes, setCareNotes] = useState<CareNoteRecord[]>(INITIAL_CARE_NOTES);
+  const [journalEntries, setJournalEntries] = useState<JournalEntryRecord[]>(() => {
+    try {
+      const saved = localStorage.getItem('bm_journal_entries');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {
+      // ignore storage read error
+    }
+    return INITIAL_JOURNAL_ENTRIES;
+  });
 
   // Firebase Auth state
   const [currentUser, setCurrentUser] = useState<User | null>(null);
@@ -329,9 +373,55 @@ export default function App() {
       }
     );
 
+    const journalQuery = query(
+      collection(db, 'journalEntries'),
+      where('ownerId', '==', currentUser.uid),
+      orderBy('createdAt', 'desc'),
+      limit(30)
+    );
+
+    const unsubJournal = onSnapshot(
+      journalQuery,
+      (snap) => {
+        if (!snap.empty) {
+          const loadedEntries: JournalEntryRecord[] = snap.docs.map((d) => {
+            const raw = d.data();
+            const createdDate =
+              raw.createdAt && typeof raw.createdAt.toDate === 'function'
+                ? raw.createdAt.toDate()
+                : null;
+            return {
+              id: d.id,
+              entryType: raw.entryType === 'freewrite' ? 'freewrite' : 'guided',
+              title: String(raw.title || 'Memory Reflection'),
+              promptQuestion: String(raw.promptQuestion || ''),
+              content: String(raw.content || ''),
+              clarityLevel: Number(raw.clarityLevel) || 4,
+              progressRating: Number(raw.progressRating) || 4,
+              themeId: (raw.themeId as ThemeId) || 'botanical',
+              wordCount: Number(raw.wordCount) || 0,
+              dateLabel: createdDate
+                ? createdDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+                : 'Cloud Synced',
+            };
+          });
+          setJournalEntries(loadedEntries);
+          try {
+            localStorage.setItem('bm_journal_entries', JSON.stringify(loadedEntries));
+          } catch {
+            // ignore storage quota errors
+          }
+        }
+      },
+      (err) => {
+        handleFirestoreError(err, OperationType.LIST, 'journalEntries');
+      }
+    );
+
     return () => {
       unsubSessions();
       unsubNotes();
+      unsubJournal();
     };
   }, [isAuthReady, currentUser]);
 
@@ -535,6 +625,73 @@ export default function App() {
     }
   };
 
+  const handleSaveJournalEntry = async (
+    input: Omit<JournalEntryRecord, 'id' | 'dateLabel'>
+  ): Promise<void> => {
+    const newId = `jrn_${Date.now()}`;
+    const localRecord: JournalEntryRecord = {
+      ...input,
+      id: newId,
+      dateLabel: 'Today',
+    };
+
+    setJournalEntries((prev) => {
+      const next = [localRecord, ...prev];
+      try {
+        localStorage.setItem('bm_journal_entries', JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+
+    if (!currentUser || !currentUser.emailVerified) {
+      return;
+    }
+
+    const entryPath = `journalEntries/${newId}`;
+    try {
+      await setDoc(doc(db, 'journalEntries', newId), {
+        ownerId: currentUser.uid,
+        entryType: input.entryType,
+        title: input.title.trim().slice(0, 120) || 'Memory Reflection',
+        promptQuestion: input.promptQuestion.trim().slice(0, 240),
+        content: input.content.trim().slice(0, 5000),
+        clarityLevel: Math.min(5, Math.max(1, Math.round(input.clarityLevel))),
+        progressRating: Math.min(5, Math.max(1, Math.round(input.progressRating))),
+        themeId: input.themeId,
+        wordCount: Math.min(2000, Math.max(0, Math.round(input.wordCount))),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    } catch (err) {
+      handleFirestoreError(err, OperationType.CREATE, entryPath);
+    }
+  };
+
+  const handleDeleteJournalEntry = async (entryId: string): Promise<void> => {
+    setJournalEntries((prev) => {
+      const next = prev.filter((item) => item.id !== entryId);
+      try {
+        localStorage.setItem('bm_journal_entries', JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+
+    if (!currentUser || !currentUser.emailVerified || entryId.startsWith('journal-demo-')) {
+      return;
+    }
+
+    const entryPath = `journalEntries/${entryId}`;
+    try {
+      await deleteDoc(doc(db, 'journalEntries', entryId));
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, entryPath);
+    }
+  };
+
   const currentTheme = THEMES[preferredTheme] || THEMES.botanical;
 
   return (
@@ -553,7 +710,7 @@ export default function App() {
           BrightMind
         </a>
 
-        {/* Zone 2: 4 concise single-line text navigation links */}
+        {/* Zone 2: 5 concise single-line text navigation links */}
         <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600 dark:text-slate-300">
           <button
             type="button"
@@ -565,6 +722,17 @@ export default function App() {
             }`}
           >
             Play Puzzles
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('journal')}
+            className={`hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 py-1 ${
+              activeTab === 'journal'
+                ? 'text-emerald-900 dark:text-emerald-400 font-semibold underline decoration-2 underline-offset-8'
+                : ''
+            }`}
+          >
+            Memory Journal
           </button>
           <button
             type="button"
@@ -1063,7 +1231,23 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 2: MEMORY THEMES & PERSONALIZATION STUDIO */}
+        {/* TAB 2: MEMORY & RECOVERY JOURNAL */}
+        {activeTab === 'journal' && (
+          <MemoryJournal
+            displayName={displayName}
+            activeThemeId={preferredTheme}
+            entries={journalEntries}
+            soundEnabled={soundEnabled}
+            voiceEnabled={voiceEnabled}
+            largeText={largeText}
+            isSignedIn={!!currentUser}
+            onSaveEntry={handleSaveJournalEntry}
+            onDeleteEntry={handleDeleteJournalEntry}
+            onSignIn={() => signInWithGoogle().catch(() => {})}
+          />
+        )}
+
+        {/* TAB 3: MEMORY THEMES & PERSONALIZATION STUDIO */}
         {activeTab === 'themes' && (
           <div className="space-y-8">
             <div className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4">
@@ -1256,7 +1440,7 @@ export default function App() {
       {/* Mobile Fixed Bottom Navigation Bar (Ergonomic Thumb Zone) */}
       <nav
         aria-label="Mobile bottom navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 grid grid-cols-4 items-center h-16 px-2"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 grid grid-cols-5 items-center h-16 px-1"
       >
         <button
           type="button"
@@ -1268,7 +1452,20 @@ export default function App() {
           }`}
         >
           <LayoutGrid className="w-5 h-5" />
-          <span className="text-[11px] mt-0.5 whitespace-nowrap">Play</span>
+          <span className="text-[10px] mt-0.5 whitespace-nowrap">Play</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('journal')}
+          className={`min-h-[48px] flex flex-col items-center justify-center rounded-xl transition-colors ${
+            activeTab === 'journal'
+              ? 'text-emerald-800 dark:text-emerald-400 font-bold'
+              : 'text-slate-500 dark:text-slate-400'
+          }`}
+        >
+          <BookHeart className="w-5 h-5" />
+          <span className="text-[10px] mt-0.5 whitespace-nowrap">Journal</span>
         </button>
 
         <button
@@ -1281,7 +1478,7 @@ export default function App() {
           }`}
         >
           <Palette className="w-5 h-5" />
-          <span className="text-[11px] mt-0.5 whitespace-nowrap">Themes</span>
+          <span className="text-[10px] mt-0.5 whitespace-nowrap">Themes</span>
         </button>
 
         <button
@@ -1294,7 +1491,7 @@ export default function App() {
           }`}
         >
           <LineChart className="w-5 h-5" />
-          <span className="text-[11px] mt-0.5 whitespace-nowrap">Progress</span>
+          <span className="text-[10px] mt-0.5 whitespace-nowrap">Progress</span>
         </button>
 
         <button
@@ -1307,7 +1504,7 @@ export default function App() {
           }`}
         >
           <HeartHandshake className="w-5 h-5" />
-          <span className="text-[11px] mt-0.5 whitespace-nowrap">Caregiver</span>
+          <span className="text-[10px] mt-0.5 whitespace-nowrap">Caregiver</span>
         </button>
       </nav>
 
